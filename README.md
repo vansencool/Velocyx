@@ -54,9 +54,9 @@ And faster is never just a nicer number. A slower approach is slower on every ma
 
 Live teleports, with the time shown in chat each time.
 
-https://github.com/user-attachments/assets/6a435146-0f55-4af9-b414-79690ed5ed64
+https://github.com/user-attachments/assets/dce0656b-46da-4962-b85f-cfa36e9ce9aa
 
-https://github.com/user-attachments/assets/426ec04c-815b-4d8a-b3ea-9f30d8fee930
+https://github.com/user-attachments/assets/a285f9bf-ecd2-4c57-ab48-b06b5fb9be91
 
 ---
 
