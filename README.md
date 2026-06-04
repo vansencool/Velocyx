@@ -54,8 +54,9 @@ And faster is never just a nicer number. A slower approach is slower on every ma
 
 Live teleports, with the time shown in chat each time.
 
-- [Overworld](https://s3api.vansencool.net/vansen/velocyx_preview_overworld.mp4)
-- [End](https://s3api.vansencool.net/vansen/velocyx_preview_end.mp4)
+https://github.com/user-attachments/assets/6a435146-0f55-4af9-b414-79690ed5ed64
+
+https://github.com/user-attachments/assets/426ec04c-815b-4d8a-b3ea-9f30d8fee930
 
 ---
 
