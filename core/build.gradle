@@ -1,0 +1,23 @@
+sourceSets {
+    java22 {
+        java {
+            srcDir 'src/main/java22'
+        }
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+}
+
+tasks.named('compileJava22Java', JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.release.set(22)
+}
+
+tasks.named('jar', Jar) {
+    dependsOn 'compileJava22Java'
+    into('META-INF/versions/22') {
+        from sourceSets.java22.output
+    }
+    manifest {
+        attributes('Multi-Release': 'true')
+    }
+}

@@ -1,0 +1,4 @@
+name: Velocyx
+version: '${version}'
+main: net.vansencool.velocyx.Velocyx
+api-version: '1.21'

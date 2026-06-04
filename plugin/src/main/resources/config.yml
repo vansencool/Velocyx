@@ -1,0 +1,146 @@
+# Worker threads shared by every world endpoint.
+threads: 4
+
+# Registers the /velocyxbench command for timed performance tests. Off for public use.
+benchmark: false
+
+# Whether players need permission to use random teleport.
+# When true a player needs velocyx.rtp and velocyx.rtp.<world> for that world
+# (the LuckPerms wildcard velocyx.rtp.* grants every world).
+# A world may override this with its own require-permission key below.
+require-permission: false
+
+# Messages sent to players.
+# text   - MiniMessage format, so tags like <#d95cff>, <gradient:..>, and <bold>
+#          work. Format reference: https://docs.papermc.io/adventure/minimessage/format
+#          Live preview: https://webui.advntr.dev (the {x} style placeholders are
+#          filled in game, but the colors and tags preview exactly there).
+# type   - chat, actionbar, or both.
+# sound  - optional. sound accepts a Bukkit name (ENTITY_ENDERMAN_TELEPORT)
+#          or a namespaced key (minecraft:entity_enderman_teleport).
+messages:
+  # Prepended to every message. Set to "" to drop it and color each message itself.
+  prefix: "<#d95cff>Velocyx <#c9a9dd>"
+  teleported:
+    text: "teleported you to <#d95cff>{x} {y} {z}</#d95cff> in <#d95cff>{ms}ms"
+    type: both
+    sound:
+      sound: ENTITY_ENDERMAN_TELEPORT
+      volume: 1.0
+      pitch: 1.0
+  no-spot:
+    text: "found no safe spot, try again"
+    type: chat
+  cooldown:
+    text: "wait <#d95cff>{seconds}s</#d95cff> before teleporting again"
+    type: actionbar
+  no-permission:
+    text: "you may not use that"
+    type: chat
+  no-world:
+    text: "random teleport is not set up for this world"
+    type: chat
+  bench-header:
+    text: "<#d95cff>{world}"
+    type: chat
+  bench-result:
+    text: "<#c9a9dd>{label}  <#d95cff>{searches}/s</#d95cff> · <#d95cff>{ms}ms</#d95cff> · <#d95cff>{chunks-search}</#d95cff> chunks/search · <#d95cff>{chunks-s}/s</#d95cff> · <#d95cff>{hit}%</#d95cff> hit"
+    type: chat
+
+# Each entry under worlds is a Bukkit world name mapped to its teleport rules.
+# Copy a block and rename it to add another world. A world with no block here
+# has no random teleport.
+worlds:
+  world:
+    # Whether random teleport is active for this world.
+    enabled: true
+    # Overrides the global require-permission for this world. Remove to use the global value.
+    require-permission: false
+    # Seconds a player must wait between teleports in this world.
+    # Give a player velocyx.bypass.cooldown.world to skip it in this world,
+    # or velocyx.bypass.cooldown.* (LuckPerms wildcard) to skip it everywhere.
+    cooldown-seconds: 5
+    # How many random chunks to scan before giving up and reporting no spot.
+    # Higher finds spots in emptier worlds at the cost of a slightly longer search.
+    attempts: 4096
+    # Lowest and highest Y the landing block may be at. Useful for roofed worlds
+    # like the nether: set max-y below the bedrock ceiling so the search looks at
+    # the ground beneath it instead of the roof. Remove to use the world bounds.
+    min-y: -64
+    max-y: 320
+    # Empty blocks of space needed above the landing spot so the player has room
+    # to stand. Raise this to stop landing under trees, overhangs, or in caves.
+    headroom: 5
+    # How thoroughly each chunk is searched. 1 checks every block column.
+    # Higher values check fewer columns, so a chunk only passes when an obviously
+    # open spot exists, giving cleaner landings and a faster search.
+    sample-step: 4
+    # The block the player lands on must be one of these. Leave empty to allow any.
+    required-below:
+      - GRASS_BLOCK
+      - SAND
+      - RED_SAND
+      - DIRT
+      - COARSE_DIRT
+      - PODZOL
+      - ROOTED_DIRT
+      - MUD
+      - MOSS_BLOCK
+    # Blocks to avoid, each with a radius.
+    # radius 0 only rejects the block when it is the landing block itself.
+    # radius 1 also rejects it in the 8 blocks touching the spot, 2 reaches one
+    # block further out, and so on, so you can keep players away from lava or water.
+    banned:
+      lava: 3
+      water: 2
+    # Open space around the player so they do not spawn cramped against walls,
+    # trees, or water.
+    #   size   - how wide the clear area is. 0 only checks the spot itself,
+    #            1 is a 3x3 around the player, 2 is a 5x5, and so on.
+    #   height - how many empty blocks tall that clear area must be.
+    open-area:
+      size: 2
+      height: 2
+    # Keeps the ground flat around the player so they cannot walk one step and
+    # fall off a cliff.
+    #   size      - how far out the ground is checked, same scale as open-area.
+    #   max-drop  - how many blocks the ground may rise or fall within that area.
+    #               0 demands perfectly flat ground, higher allows gentle slopes.
+    #               Set size to 0 to turn this check off.
+    flat-area:
+      size: 2
+      max-drop: 1
+  world_nether:
+    enabled: true
+    cooldown-seconds: 5
+    attempts: 4096
+    # Skip the bedrock ceiling at Y127 so the search finds the ground below it.
+    max-y: 120
+    headroom: 2
+    sample-step: 4
+    required-below:
+      - NETHERRACK
+    banned:
+      lava: 2
+      fire: 1
+    open-area:
+      size: 1
+      height: 2
+    flat-area:
+      size: 0
+      max-drop: 0
+  world_the_end:
+    enabled: true
+    cooldown-seconds: 5
+    attempts: 4096
+    headroom: 2
+    sample-step: 4
+    required-below:
+      - END_STONE
+    banned: []
+    open-area:
+      size: 1
+      height: 2
+    flat-area:
+      size: 0
+      max-drop: 0
