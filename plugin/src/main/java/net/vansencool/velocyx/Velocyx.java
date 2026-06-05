@@ -8,6 +8,7 @@ import net.vansencool.velocyx.config.VelocyxConfig;
 import net.vansencool.velocyx.endpoint.EndpointFactory;
 import net.vansencool.velocyx.endpoint.WorldSettings;
 import net.vansencool.velocyx.message.Messages;
+import net.vansencool.velocyx.queue.QueueManager;
 import net.vansencool.velocyx.rtp.RTP;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -28,12 +29,20 @@ public final class Velocyx extends JavaPlugin {
     private static Velocyx instance;
     private static VelocyxConfig config;
     private static Messages messages;
+    private static QueueManager queues;
 
     /**
      * Plugin instance.
      */
     public static @NotNull Velocyx instance() {
         return instance;
+    }
+
+    /**
+     * Per world spot queues.
+     */
+    public static @NotNull QueueManager queues() {
+        return queues;
     }
 
     /**
@@ -70,6 +79,7 @@ public final class Velocyx extends JavaPlugin {
         config = VelocyxConfig.load(this);
         messages = Messages.from(config.messages());
         loadEndpoints();
+        queues = new QueueManager(ENDPOINTS, config.queue());
         Bukkit.getCommandMap().register("velocyx", new RtpCommand());
         if (config.benchmark()) {
             Bukkit.getCommandMap().register("velocyx", new VelocyxBenchCommand());

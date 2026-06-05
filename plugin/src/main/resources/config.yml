@@ -4,6 +4,23 @@ threads: 4
 # Registers the /velocyxbench command for timed performance tests. Off for public use.
 benchmark: false
 
+# Precomputed spot queue. Each enabled world keeps a small pool of validated spots
+# ready, so a teleport is handed out instantly even on weak hardware, with the next
+# spots found in the background. A search is already well under a millisecond on
+# decent hardware, so this mainly helps low end machines and sudden bursts.
+queue:
+  enabled: false
+  # How many spots to keep ready per world.
+  size: 10
+  refill:
+    # threshold - refill once the pool runs low.
+    # every     - refill after a set number of teleports.
+    mode: threshold
+    # Only used when mode is threshold. Refill once the pool drops to this many or fewer.
+    at-or-below: 4
+    # Only used when mode is every. Refill after this many teleports have been handed out.
+    after-teleports: 2
+
 # Whether players need permission to use random teleport.
 # When true a player needs velocyx.rtp and velocyx.rtp.<world> for that world
 # (the LuckPerms wildcard velocyx.rtp.* grants every world).

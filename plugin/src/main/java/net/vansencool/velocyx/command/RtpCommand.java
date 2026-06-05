@@ -69,23 +69,31 @@ public final class RtpCommand extends Command {
     }
 
     private void teleport(@NotNull Player player, @NotNull String worldName, @NotNull RTP endpoint) {
+        SafeSpot queued = Velocyx.queues().poll(worldName);
+        if (queued != null) {
+            apply(player, worldName, endpoint, queued, 0.0);
+            return;
+        }
         Velocyx velocyx = Velocyx.instance();
         velocyx.getServer().getScheduler().runTaskAsynchronously(velocyx, () -> {
             try {
                 long start = System.nanoTime();
                 SearchResult result = endpoint.search();
                 double millis = (System.nanoTime() - start) / 1_000_000.0;
-                SafeSpot spot = result.spot();
-                if (spot == null) {
+                if (result.spot() == null) {
                     Velocyx.messages().get("no-spot").send(player);
                     return;
                 }
-                lastUse.put(player.getUniqueId() + ":" + worldName, System.currentTimeMillis());
-                player.teleportAsync(new Location(endpoint.world(), spot.centerX(), spot.y(), spot.centerZ()), TeleportCause.PLUGIN);
-                Velocyx.messages().get("teleported").send(player, "{x}", Integer.toString(spot.x()), "{y}", Integer.toString(spot.y()), "{z}", Integer.toString(spot.z()), "{ms}", String.format("%.2f", millis));
+                apply(player, worldName, endpoint, result.spot(), millis);
             } catch (Exception failure) {
                 Velocyx.LOGGER.error("Random teleport failed for {}", player.getName(), failure);
             }
         });
+    }
+
+    private void apply(@NotNull Player player, @NotNull String worldName, @NotNull RTP endpoint, @NotNull SafeSpot spot, double millis) {
+        lastUse.put(player.getUniqueId() + ":" + worldName, System.currentTimeMillis());
+        player.teleportAsync(new Location(endpoint.world(), spot.centerX(), spot.y(), spot.centerZ()), TeleportCause.PLUGIN);
+        Velocyx.messages().get("teleported").send(player, "{x}", Integer.toString(spot.x()), "{y}", Integer.toString(spot.y()), "{z}", Integer.toString(spot.z()), "{ms}", String.format("%.2f", millis));
     }
 }

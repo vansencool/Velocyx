@@ -3,6 +3,7 @@ package net.vansencool.velocyx.config;
 import net.vansencool.lsyaml.LSYAML;
 import net.vansencool.lsyaml.node.MapNode;
 import net.vansencool.velocyx.Velocyx;
+import net.vansencool.velocyx.queue.QueueSettings;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
@@ -72,6 +73,13 @@ public final class VelocyxConfig {
      */
     public boolean benchmark() {
         return root.getBoolean("benchmark", false);
+    }
+
+    /**
+     * Spot queue configuration.
+     */
+    public @NotNull QueueSettings queue() {
+        return QueueSettings.from(root.getMap("queue"));
     }
 
     /**
