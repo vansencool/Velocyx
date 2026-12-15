@@ -24,6 +24,9 @@
 !docs/
 !docs/**
 
+!assets/
+!assets/**
+
 !LICENSE*
 !README.md
 

@@ -1,6 +1,9 @@
 <div align="center">
 
-# **Velocyx**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo/banner_dark.png">
+  <img src="assets/logo/banner_light.png" alt="Velocyx" width="420">
+</picture>
 
 ### *The fastest random teleport plugin for Paper*
 
