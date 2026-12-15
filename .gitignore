@@ -12,17 +12,22 @@
 !build.gradle
 !settings.gradle
 
+!api/
+!api/**
 !core/
 !core/**
+!common/
+!common/**
+!nmsversions/
+!nmsversions/**
 
-!plugin/
-!plugin/**
+!docs/
+!docs/**
 
 !LICENSE*
 !README.md
 
 /build/
-/*/build/
-/core/.gradle/
-/plugin/.gradle/
-plugin/run/
+**/build/
+**/.gradle/
+run/

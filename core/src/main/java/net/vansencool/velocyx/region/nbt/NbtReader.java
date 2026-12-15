@@ -24,7 +24,6 @@ public final class NbtReader {
     public static final byte TAG_LONG_ARRAY = 12;
     private byte[] buffer = new byte[0];
     private int position;
-    private int limit;
 
     /**
      * UTF-8 bytes of a name for cursor comparison.
@@ -34,12 +33,11 @@ public final class NbtReader {
     }
 
     /**
-     * Points the cursor at a region of the buffer.
+     * Points the cursor at the offset of the buffer.
      */
-    public void wrap(byte @NotNull [] data, int offset, int length) {
+    public void wrap(byte @NotNull [] data, int offset) {
         this.buffer = data;
         this.position = offset;
-        this.limit = offset + length;
     }
 
     /**

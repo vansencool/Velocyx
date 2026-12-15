@@ -1,0 +1,31 @@
+import io.papermc.paperweight.userdev.ReobfArtifactConfiguration
+
+plugins {
+    id 'java'
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.21"
+}
+
+dependencies {
+    paperweight.paperDevBundle(findProperty('v26_1Bundle') ?: "26.2.build.135-stable")
+    compileOnly project(':api')
+    compileOnly project(':core')
+    compileOnly project(':common')
+    compileOnly project(':nmsversions:v1_21')
+}
+
+paperweight.reobfArtifactConfiguration = ReobfArtifactConfiguration.getMOJANG_PRODUCTION()
+
+def targetJavaVersion = 25
+java {
+    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
+    sourceCompatibility = javaVersion
+    targetCompatibility = javaVersion
+    if (JavaVersion.current() < javaVersion) {
+        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(targetJavaVersion)
+}

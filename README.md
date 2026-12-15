@@ -1,52 +1,55 @@
 <div align="center">
 
 # **Velocyx**
-### *The fastest random teleport engine ever built for Paper*
 
-**It reads raw `.mca` region files. No chunk loading. No generation. No main thread.**
+### *The fastest random teleport plugin for Paper*
 
-A teleport lands in **0.592 ms**. The scanner sustains **401,432 chunks per second**.
-A typical RTP plugin does **30**.
+A teleport lands in **under a millisecond**.
+A typical RTP plugin takes **seconds**.
+
+**Zero lag:** players can spam `/rtp` and MSPT does not move.
 
 </div>
 
 > [!IMPORTANT]
-> Velocyx reads terrain that already exists on disk. It does not generate world.
+> Velocyx only uses terrain that has already been generated. It never generates new terrain.
 >
-> Pair it with a pregenerated world (Chunky or similar) and it scans the generated area at full speed. Search over ungenerated territory and it simply finds nothing there.
->
-> Documentation is in progress.
+> Pregenerate your world first (with Chunky or similar). Areas that were never generated simply have no spots.
 
 ---
 
-## Why it is fast, and why that matters
+## No lag
 
-Velocyx never asks the server for anything. It reads the raw `.mca` region file off disk itself, decodes only the bytes a safety check touches, and scans across a worker pool. No entities. No block entities. No ticking. Scan a chunk, move to the next, never block the main thread.
+Most RTP plugins load chunks on the main server thread to look for a spot, which causes lag spikes. Velocyx never loads
+chunks: it reads the saved world files in the background (in a different thread), and the main thread only handles the
+teleport.
 
-The result is roughly **three orders of magnitude**:
+With a player spamming `/rtp`, MSPT stayed at **2 to 3 ms, the same as an idle server**.
 
-| | Velocyx | A typical RTP plugin |
-| --- | --- | --- |
-| Throughput | **~65,000 chunks/s** | ~35 chunks/s |
-| One teleport | **~0.59 ms** | seconds |
+---
 
-Measured on a Ryzen 9 9900X3D with 32 GB of memory, over a pregenerated world. The typical figure is measured against the exact load and check code BetterRTP uses, not a guess.
+## Why it is fast
 
-The ~65,000 figure is the full pipeline: read, decompress, decode, and run every safety check. With the region data already decoded in memory, so no decompression or decoding is left to do, the raw scanner sustains **over 400,000 chunks per second**.
+Most RTP plugins load chunks to look at them, which is slow and happens on the main server thread. Velocyx reads the
+saved world files directly and does all of its searching in the background, so it stays fast even when the server is
+busy.
 
-A plugin that loads a chunk to look at it does not just pay what Velocyx pays. It pays all of that and far more. To read one surface column, the server rebuilds the entire live chunk:
+Your operating system keeps recently read files in memory. Once Velocyx has read a world's files, they usually stay
+there, and every teleport after that runs at full speed:
 
-- reads and decompresses the region data, the same as Velocyx
-- decodes every section through the Mojang codec, the slow path, and decodes all of the chunk data, not only the blocks a check needs
-- builds the block entities, the entities, the heightmaps, and the lighting
-- runs thousands of checks and allocations along the way
-- and it is scheduled to load later, not handed back at once, and the read happens back on the main thread
+| World     | Files in memory  | First reads from disk |
+|-----------|------------------|-----------------------|
+| Overworld | **about 0.7 ms** | about 2.6 ms          |
+| Nether    | **about 0.3 ms** | about 1.0 ms          |
+| End       | **about 0.4 ms** | about 1.1 ms          |
 
-That is the ~30 milliseconds per chunk. Velocyx reads the raw bytes for the columns it checks and nothing else, off the main thread, so the same answer costs microseconds.
+On a server with free memory where players use `/rtp` regularly, teleports run at the first column. Measured live on a
+Ryzen 9 9900X3D on Minecraft 1.21.11, with a player running `/rtp` about once a second. The time is how long finding
+and checking a safe spot took. The overworld is slower because its default rules are stricter. The first few teleports
+after a restart are slower while the server warms up.
 
-A live `/rtp` finds and validates a landing spot in **about 0.2 to 0.6 ms** on the machine above once the server has run for a moment, scanning a handful of chunks before one passes every rule. Slower hardware lands around two to four times that, which is still instant to a player, and the exact time shifts with how much terrain a world packs in. The very first teleport after a fresh boot is slower while the code compiles, then settles into that range and stays there for the life of the process.
-
-And faster is never just a nicer number. A slower approach is slower on every machine, and it gets worse exactly when the server is busy, because it is competing for the same main thread everything else needs. Velocyx stays off that thread entirely, so it holds up under load instead of falling apart under it. Whatever your hardware, faster here means faster there too.
+That makes Velocyx the fastest random teleport with full safety checks. It runs on plain Paper, on any existing world,
+with nothing extra to set up.
 
 ---
 
@@ -62,25 +65,29 @@ https://github.com/user-attachments/assets/a285f9bf-ecd2-4c57-ab48-b06b5fb9be91
 
 ## Features
 
-- **Raw region reading** - reads `.mca` files directly, never touches the server chunk system, never generates, never holds chunk tickets
-- **Massively multithreaded** - searches fan out across a persistent worker pool with zero per request setup
-- **Real spot validation** - solid floor, headroom, no liquid, open area, flat ground. Players never land in walls, water, trees, or on a cliff edge
-- **Fluent builder API** - configure an endpoint in a few lines, with opt in advanced checks and custom predicates
-- **True block fidelity** - resolves real Minecraft block states, so solidity, fluids, and identity match the game exactly
+- **Safe spots:** solid ground, room to stand, no lava or water nearby, open space, flat ground
+- **Checked again before teleporting:** if someone built or broke blocks at the spot, it is skipped
+- **Radius and world border:** set how close or far from a center players land, and never outside the world border
+- **Per world settings:** each world has its own rules, cooldown, and permission
+- **Spot queue:** optionally keeps spots ready ahead of time for instant teleports
+- **API:** other plugins can use Velocyx for their own teleports
 
 ---
 
 ## Supported versions
 
-**1.21 through 26.1.** Future versions will be added when possible. Versions below 1.21 will not be supported.
+**Paper and its forks, 1.21 through 26.4.** Spigot is not supported. One jar works on every version.
 
 ---
 
-## How it works
+## Documentation
 
-1. Read the chunk straight out of the region file off the main thread
-2. Decode only the block data a safety check needs
-3. Scan columns from the surface down, validating the floor and surroundings against the configured rules
-4. Teleport the player on the main thread once a spot is validated
+- [Configuration](docs/configuration.md): every option in `config.yml`
+- [Commands and permissions](docs/permissions.md): `/rtp` and who can use it
+- [API](docs/api.md): using Velocyx from your own plugin
 
-Everything except the final teleport runs off the main thread.
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).
