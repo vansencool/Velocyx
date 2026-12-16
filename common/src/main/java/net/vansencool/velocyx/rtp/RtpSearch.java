@@ -27,7 +27,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -116,7 +115,7 @@ public final class RtpSearch {
         } catch (Exception failure) {
             throw new IOException("scan failed", failure);
         }
-        return new SearchResult(found.get(), totals.decoded.get(), totals.rejected.get(), totals.readNanos.get(), totals.decodeNanos.get(), totals.rejectedDecodeNanos.get());
+        return new SearchResult(found.get(), totals.decoded.get(), totals.rejected.get());
     }
 
     private void scan(@NotNull List<RegionCoord> regions, @NotNull SearchArea area, @NotNull SafeSpotFinder finder, @NotNull AtomicReference<SafeSpot> found, @NotNull Totals totals, int attempts) {
@@ -125,9 +124,6 @@ public final class RtpSearch {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int decoded = 0;
         int rejected = 0;
-        long readNanos = 0;
-        long decodeNanos = 0;
-        long rejectedDecodeNanos = 0;
         try {
             for (int i = 0; i < attempts && found.get() == null; i++) {
                 RegionCoord region = regions.get(random.nextInt(regions.size()));
@@ -146,20 +142,13 @@ public final class RtpSearch {
                 if (reader == null) {
                     continue;
                 }
-                long readStart = System.nanoTime();
-                int length = chunkLength(reader, localX, localZ, inflater);
-                long decodeStart = System.nanoTime();
-                readNanos += decodeStart - readStart;
-                if (length < 0) {
+                if (chunkLength(reader, localX, localZ, inflater) < 0) {
                     continue;
                 }
                 decoded++;
                 FastChunkBlocks blocks = decode(inflater);
-                long elapsed = System.nanoTime() - decodeStart;
-                decodeNanos += elapsed;
                 if (blocks == null) {
                     rejected++;
-                    rejectedDecodeNanos += elapsed;
                     continue;
                 }
                 SafeSpot spot = finder.find(blocks, chunkX, chunkZ);
@@ -172,9 +161,6 @@ public final class RtpSearch {
             closeAll(open);
             totals.decoded.addAndGet(decoded);
             totals.rejected.addAndGet(rejected);
-            totals.readNanos.addAndGet(readNanos);
-            totals.decodeNanos.addAndGet(decodeNanos);
-            totals.rejectedDecodeNanos.addAndGet(rejectedDecodeNanos);
         }
     }
 
@@ -222,8 +208,5 @@ public final class RtpSearch {
     private static final class Totals {
         private final AtomicInteger decoded = new AtomicInteger();
         private final AtomicInteger rejected = new AtomicInteger();
-        private final AtomicLong readNanos = new AtomicLong();
-        private final AtomicLong decodeNanos = new AtomicLong();
-        private final AtomicLong rejectedDecodeNanos = new AtomicLong();
     }
 }
