@@ -10,7 +10,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'net.vansencool:VelocyxAPI:1.0.0'
+    compileOnly 'net.vansencool:VelocyxAPI:1.0.1'
 }
 ```
 
