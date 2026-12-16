@@ -69,8 +69,6 @@ https://github.com/user-attachments/assets/a285f9bf-ecd2-4c57-ab48-b06b5fb9be91
 ## Features
 
 - **Safe spots:** solid ground, room to stand, no lava or water nearby, open space, flat ground
-- **Checked again before teleporting:** if someone built or broke blocks at the spot, it is skipped
-- **Radius and world border:** set how close or far from a center players land, and never outside the world border
 - **Per world settings:** each world has its own rules, cooldown, and permission
 - **Spot queue:** optionally keeps spots ready ahead of time for instant teleports
 - **API:** other plugins can use Velocyx for their own teleports
@@ -81,12 +79,14 @@ https://github.com/user-attachments/assets/a285f9bf-ecd2-4c57-ab48-b06b5fb9be91
 
 **Paper and its forks, 1.21 through 26.4.** Spigot is not supported. One jar works on every version.
 
+**Folia, 1.21.4 through 26.3.** On older or newer Folia versions, Velocyx warns at startup and runs a quick test search.
+
 ---
 
 ## Documentation
 
 - [Configuration](docs/configuration.md): every option in `config.yml`
-- [Commands and permissions](docs/permissions.md): `/rtp` and who can use it
+- [Commands and permissions](docs/commands.md): `/rtp` and who can use it
 - [API](docs/api.md): using Velocyx from your own plugin
 
 ---

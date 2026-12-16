@@ -62,20 +62,20 @@ It works from any thread. Calling it on the main thread is recommended, since th
 
 ## Builder options
 
-| Method | What it sets |
-| --- | --- |
-| `at(world)` | The world to search, required |
-| `center(x, z)` | The center the radius is measured from |
-| `radius(min, max)` | How far from the center, `0` as max means no limit |
-| `honorBorder(boolean)` | Whether spots must be inside the world border, on by default |
-| `yRange(minY, maxY)` | The lowest and highest Y to land on |
-| `headroom(blocks)` | Empty blocks needed above the spot |
-| `sampleStep(step)` | How many blocks apart the checked spots in each chunk are |
-| `requireBelow(materials...)` | Blocks the player must land on |
-| `ban(materials...)` | Blocks the player must never land on |
-| `attempts(count)` | Chunks to try before giving up |
-| `threads(count)` | Background threads for this endpoint |
-| `advanced(rules)` | Extra checks, see below |
+| Method                       | What it sets                                                 |
+|------------------------------|--------------------------------------------------------------|
+| `at(world)`                  | The world to search, required                                |
+| `center(x, z)`               | The center the radius is measured from                       |
+| `radius(min, max)`           | How far from the center, `0` as max means no limit           |
+| `honorBorder(boolean)`       | Whether spots must be inside the world border, on by default |
+| `yRange(minY, maxY)`         | The lowest and highest Y to land on                          |
+| `headroom(blocks)`           | Empty blocks needed above the spot                           |
+| `sampleStep(step)`           | How many blocks apart the checked spots in each chunk are    |
+| `requireBelow(materials...)` | Blocks the player must land on                               |
+| `ban(materials...)`          | Blocks the player must never land on                         |
+| `attempts(count)`            | Chunks to try before giving up                               |
+| `threads(count)`             | Background threads for this endpoint                         |
+| `advanced(rules)`            | Extra checks, see below                                      |
 
 ## Extra checks
 
@@ -87,14 +87,14 @@ AdvancedRules rules = AdvancedRules.create()
         .check(context -> context.relative(0, -1, 0) != null);
 ```
 
-| Method | What it checks |
-| --- | --- |
-| `openArea(size, height)` | Clear space around the spot |
-| `flatArea(size, maxDrop)` | Flat ground around the spot |
-| `bannedNear(material, distance)` | A block kept at least this far away |
-| `floorSolidDepth(depth)` | Solid blocks under the floor, this many deep |
-| `neighborSolidDepth(depth)` | Solid blocks under the 8 neighboring columns |
-| `liquidClearance(radius)` | No liquid around the spot |
-| `check(context -> ...)` | Your own check |
+| Method                           | What it checks                               |
+|----------------------------------|----------------------------------------------|
+| `openArea(size, height)`         | Clear space around the spot                  |
+| `flatArea(size, maxDrop)`        | Flat ground around the spot                  |
+| `bannedNear(material, distance)` | A block kept at least this far away          |
+| `floorSolidDepth(depth)`         | Solid blocks under the floor, this many deep |
+| `neighborSolidDepth(depth)`      | Solid blocks under the 8 neighboring columns |
+| `liquidClearance(radius)`        | No liquid around the spot                    |
+| `check(context -> ...)`          | Your own check                               |
 
 In your own check, `context.relative(x, y, z)` returns the block at that offset from the floor as Bukkit `BlockData`, or `null` if it is outside the chunk. Return `true` to accept the spot. Your check runs for every candidate, so keep it quick.

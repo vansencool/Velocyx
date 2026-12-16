@@ -3,6 +3,8 @@
 Everything lives in `plugins/Velocyx/config.yml`. The file is created on first start, and every option has a comment
 explaining it. When you update Velocyx, new options are added to your file and your settings are kept.
 
+After editing the file, run `/velocyx reload` to apply every change without a restart.
+
 ## General
 
 | Option                    | Default | What it does                                                                                                          |
@@ -35,13 +37,19 @@ Each message has a `text`, a `type`, and an optional `sound`.
 
 `prefix` is added in front of every message. Set it to `""` to remove it.
 
-| Message         | When it is sent                            | Placeholders                |
-|-----------------|--------------------------------------------|-----------------------------|
-| `teleported`    | After a successful teleport                | `{x}`, `{y}`, `{z}`, `{ms}` |
-| `no-spot`       | No safe spot was found                     |                             |
-| `cooldown`      | The player is still on cooldown            | `{seconds}`                 |
-| `no-permission` | The player lacks permission for that world |                             |
-| `no-world`      | The world has no random teleport set up    |                             |
+`{ms}` in `teleported` is how long the search took, in milliseconds. It is not in the default text; add it to show the
+speed, for example `teleported you to <#d95cff>{x} {y} {z}</#d95cff> in <#d95cff>{ms}ms`. Spots handed out by the queue
+show `0.00`, since they were found ahead of time.
+
+| Message         | When it is sent                                    | Placeholders                |
+|-----------------|----------------------------------------------------|-----------------------------|
+| `teleported`    | After a successful teleport                        | `{x}`, `{y}`, `{z}`, `{ms}` |
+| `no-spot`       | No safe spot was found                             |                             |
+| `cooldown`      | The player is still on cooldown                    | `{seconds}`                 |
+| `no-permission` | The player lacks permission for that world         |                             |
+| `unknown-world` | The named world does not exist or is not loaded    | `{world}`                   |
+| `no-world`      | The world exists but has no random teleport set up | `{world}`                   |
+| `reloaded`      | After `/velocyx reload`                            |                             |
 
 ## Worlds
 
@@ -53,7 +61,8 @@ When you add a world, any option you leave out uses the default below, and is wr
 | Option                 | Default      | What it does                                                                      |
 |------------------------|--------------|-----------------------------------------------------------------------------------|
 | `enabled`              | `true`       | Turns random teleport on for this world                                           |
-| `require-permission`   | `false`      | Players need permission to teleport here, see [permissions](permissions.md)       |
+| `aliases`              | none         | Other names players can type, for example `nether` for `world_nether`             |
+| `require-permission`   | `false`      | Players need permission to teleport here, see [permissions](commands.md)          |
 | `cooldown-seconds`     | `5`          | Seconds a player must wait between teleports in this world                        |
 | `center-x`, `center-z` | `0`          | The center the radius is measured from                                            |
 | `min-radius`           | `0`          | Players land at least this many blocks from the center                            |

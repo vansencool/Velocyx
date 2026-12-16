@@ -33,7 +33,7 @@ public interface RTP {
     boolean verify(@NotNull SafeSpot spot);
 
     /**
-     * Shuts the worker pool down.
+     * Stops accepting searches while letting running ones finish.
      */
     void close();
 }

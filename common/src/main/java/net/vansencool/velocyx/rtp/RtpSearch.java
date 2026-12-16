@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -101,8 +102,12 @@ public final class RtpSearch {
         Totals totals = new Totals();
         int attemptsPerThread = Math.max(1, attempts / threads);
         List<Future<?>> tasks = new ArrayList<>(threads);
-        for (int t = 0; t < threads; t++) {
-            tasks.add(pool.submit(() -> scan(regions, area, finder, found, totals, attemptsPerThread)));
+        try {
+            for (int t = 0; t < threads; t++) {
+                tasks.add(pool.submit(() -> scan(regions, area, finder, found, totals, attemptsPerThread)));
+            }
+        } catch (RejectedExecutionException closed) {
+            throw new IOException("endpoint closed", closed);
         }
         try {
             for (Future<?> task : tasks) {

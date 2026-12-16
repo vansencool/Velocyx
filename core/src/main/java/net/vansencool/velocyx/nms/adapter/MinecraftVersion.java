@@ -36,6 +36,20 @@ public record MinecraftVersion(int major, int minor, int patch) {
     }
 
     /**
+     * Whether this version is the given version or newer.
+     */
+    public boolean atLeast(@NotNull MinecraftVersion other) {
+        return atLeast(other.major, other.minor, other.patch);
+    }
+
+    /**
+     * Whether this version is newer than the given version.
+     */
+    public boolean newerThan(@NotNull MinecraftVersion other) {
+        return atLeast(other.major, other.minor, other.patch + 1);
+    }
+
+    /**
      * Whether this version is the given release or newer.
      */
     public boolean atLeast(int otherMajor, int otherMinor, int otherPatch) {
@@ -46,5 +60,10 @@ public record MinecraftVersion(int major, int minor, int patch) {
             return minor > otherMinor;
         }
         return patch >= otherPatch;
+    }
+
+    @Override
+    public @NotNull String toString() {
+        return major + "." + minor + (patch == 0 ? "" : "." + patch);
     }
 }

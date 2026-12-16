@@ -1,5 +1,6 @@
 package net.vansencool.velocyx.config;
 
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.InvalidKeyException;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
@@ -12,7 +13,7 @@ import net.vansencool.velocyx.config.adapter.MaterialAdapter;
 import net.vansencool.velocyx.message.MessageType;
 import net.vansencool.velocyx.queue.RefillMode;
 import org.bukkit.Material;
-import org.bukkit.entity.Player;
+import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -62,6 +63,13 @@ public final class VelocyxConfig {
     }
 
     /**
+     * Rereads config.yml from the plugin data folder.
+     */
+    public static void reload() {
+        ConfigLoader.reload(VelocyxConfig.class);
+    }
+
+    /**
      * Precomputed spot queue section.
      */
     public static final class Queue {
@@ -84,12 +92,14 @@ public final class VelocyxConfig {
      * Messages section.
      */
     public static final class Messages {
-        public String PREFIX = "<#d95cff>Velocyx <#c9a9dd>";
-        public Message TELEPORTED = new Message("teleported you to <#d95cff>{x} {y} {z}</#d95cff> in <#d95cff>{ms}ms", MessageType.BOTH);
+        public String PREFIX = "<#d95cff>RTP <#c9a9dd>";
+        public Message TELEPORTED = new Message("teleported you to <#d95cff>{x} {y} {z}", MessageType.BOTH);
         public Message NO_SPOT = new Message("found no safe spot, try again", MessageType.CHAT);
         public Message COOLDOWN = new Message("wait <#d95cff>{seconds}s</#d95cff> before teleporting again", MessageType.ACTIONBAR);
         public Message NO_PERMISSION = new Message("you may not use that", MessageType.CHAT);
-        public Message NO_WORLD = new Message("random teleport is not set up for this world", MessageType.CHAT);
+        public Message UNKNOWN_WORLD = new Message("there is no world named <#d95cff>{world}", MessageType.CHAT);
+        public Message NO_WORLD = new Message("random teleport is not set up for <#d95cff>{world}", MessageType.CHAT);
+        public Message RELOADED = new Message("reloaded the config", MessageType.CHAT);
 
         /**
          * Configured message with a destination and optional sound.
@@ -110,21 +120,21 @@ public final class VelocyxConfig {
             }
 
             /**
-             * Sends the prefixed message to the player with the placeholder pairs applied.
+             * Sends the prefixed message to the receiver with the placeholder pairs applied.
              */
-            public void send(@NotNull Player player, @NotNull String @NotNull ... placeholders) {
+            public void send(@NotNull CommandSender receiver, @NotNull String @NotNull ... placeholders) {
                 String resolved = MESSAGES.PREFIX + TEXT;
                 for (int i = 0; i + 1 < placeholders.length; i += 2) {
                     resolved = resolved.replace(placeholders[i], placeholders[i + 1]);
                 }
                 if (TYPE != MessageType.ACTIONBAR) {
-                    player.sendRichMessage(resolved);
+                    receiver.sendRichMessage(resolved);
                 }
                 if (TYPE != MessageType.CHAT) {
-                    player.sendActionBar(MiniMessage.miniMessage().deserialize(resolved));
+                    receiver.sendActionBar(MiniMessage.miniMessage().deserialize(resolved));
                 }
                 if (SOUND != null) {
-                    SOUND.play(player);
+                    SOUND.play(receiver);
                 }
             }
 
@@ -137,17 +147,17 @@ public final class VelocyxConfig {
                 public double PITCH = 1.0;
 
                 /**
-                 * Plays the sound to the player, warning when the sound is unknown.
+                 * Plays the sound to the listener, warning when the sound is unknown.
                  */
                 @SuppressWarnings("PatternValidation")
-                public void play(@NotNull Player player) {
+                public void play(@NotNull Audience listener) {
                     String key = SoundNames.key(SOUND);
                     if (key == null) {
                         Velocyx.LOGGER.warn("Unknown sound '{}', playing no sound.", SOUND);
                         return;
                     }
                     try {
-                        player.playSound(Sound.sound(Key.key(key), Sound.Source.MASTER, (float) VOLUME, (float) PITCH));
+                        listener.playSound(Sound.sound(Key.key(key), Sound.Source.MASTER, (float) VOLUME, (float) PITCH));
                     } catch (InvalidKeyException invalid) {
                         Velocyx.LOGGER.warn("Invalid sound '{}', playing no sound.", SOUND);
                     }
@@ -161,6 +171,7 @@ public final class VelocyxConfig {
      */
     public static final class WorldConfig {
         public boolean ENABLED = true;
+        public List<String> ALIASES = new ArrayList<>();
         public boolean REQUIRE_PERMISSION = false;
         public int COOLDOWN_SECONDS = 5;
         public int CENTER_X = 0;

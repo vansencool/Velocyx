@@ -33,4 +33,11 @@ public final class QueueManager {
         SpotQueue queue = queues.get(worldName);
         return queue == null ? null : queue.poll();
     }
+
+    /**
+     * Stops every queue from refilling.
+     */
+    public void close() {
+        queues.values().forEach(SpotQueue::close);
+    }
 }

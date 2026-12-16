@@ -33,6 +33,11 @@ dependencies {
 shadowJar {
     archiveBaseName.set('Velocyx')
     archiveClassifier.set('')
+    relocate 'net.vansencool.lsyaml', 'net.vansencool.velocyx.libs.lsyaml'
+    dependencies {
+        exclude(dependency('org.jetbrains:annotations'))
+    }
+    exclude 'META-INF/annotations.kotlin_module'
     manifest {
         attributes('paperweight-mappings-namespace': 'mojang')
     }

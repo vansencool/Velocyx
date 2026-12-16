@@ -33,9 +33,11 @@ queue:
 #          or a sound key (minecraft:entity.enderman.teleport).
 messages:
   # Prepended to every message. Set to "" to drop it and color each message itself.
-  prefix: "<#d95cff>Velocyx <#c9a9dd>"
+  prefix: "<#d95cff>RTP <#c9a9dd>"
+  # Placeholders: {x} {y} {z} for the landing spot, and {ms} for how long the
+  # search took, for example: "... in <#d95cff>{ms}ms"
   teleported:
-    text: "teleported you to <#d95cff>{x} {y} {z}</#d95cff> in <#d95cff>{ms}ms"
+    text: "teleported you to <#d95cff>{x} {y} {z}"
     type: both
     sound:
       sound: ENTITY_ENDERMAN_TELEPORT
@@ -50,8 +52,14 @@ messages:
   no-permission:
     text: "you may not use that"
     type: chat
+  unknown-world:
+    text: "there is no world named <#d95cff>{world}"
+    type: chat
   no-world:
-    text: "random teleport is not set up for this world"
+    text: "random teleport is not set up for <#d95cff>{world}"
+    type: chat
+  reloaded:
+    text: "reloaded the config"
     type: chat
 
 # Each entry under worlds is a world name mapped to its teleport rules.
@@ -61,6 +69,9 @@ worlds:
   world:
     # Whether random teleport is active for this world.
     enabled: true
+    # Other names players can type, so /rtp overworld works as /rtp world.
+    aliases:
+      - overworld
     # Whether players need permission to random teleport into this world.
     # When true a player needs velocyx.rtp and velocyx.rtp.<world>
     # (the LuckPerms wildcard velocyx.rtp.* grants every world).
@@ -130,6 +141,8 @@ worlds:
       max-drop: 1
   world_nether:
     enabled: true
+    aliases:
+      - nether
     require-permission: false
     cooldown-seconds: 5
     center-x: 0
@@ -155,6 +168,8 @@ worlds:
       max-drop: 0
   world_the_end:
     enabled: true
+    aliases:
+      - end
     require-permission: false
     cooldown-seconds: 5
     center-x: 0

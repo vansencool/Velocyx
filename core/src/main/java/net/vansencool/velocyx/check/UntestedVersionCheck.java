@@ -24,18 +24,28 @@ public final class UntestedVersionCheck {
      */
     public static void run(@NotNull Map<String, RTP> endpoints) {
         MinecraftVersion running = MinecraftVersion.running();
-        MinecraftVersion tested = Adapters.NEWEST_TESTED;
-        if (!running.atLeast(tested.major(), tested.minor(), tested.patch() + 1)) {
+        boolean folia = folia();
+        MinecraftVersion oldest = folia ? Adapters.FOLIA_OLDEST_TESTED : Adapters.OLDEST_TESTED;
+        MinecraftVersion newest = folia ? Adapters.FOLIA_NEWEST_TESTED : Adapters.NEWEST_TESTED;
+        if (running.atLeast(oldest) && !running.newerThan(newest)) {
             return;
         }
-        Velocyx.LOGGER.warn("Velocyx has not been tested on Minecraft {}, the newest tested version is {}.", Bukkit.getMinecraftVersion(), tested.major() + "." + tested.minor() + (tested.patch() == 0 ? "" : "." + tested.patch()));
+        Velocyx.LOGGER.warn("Velocyx has not been tested on {} {}, the tested versions are {} to {}.", folia ? "Folia" : "Paper", running, oldest, newest);
         Velocyx.LOGGER.warn("Running a demo search in every world to check that random teleport still works.");
-        Velocyx velocyx = Velocyx.instance();
-        Bukkit.getScheduler().runTaskAsynchronously(velocyx, () -> {
+        Bukkit.getAsyncScheduler().runNow(Velocyx.instance(), scheduled -> {
             for (Map.Entry<String, RTP> entry : endpoints.entrySet()) {
                 search(entry.getKey(), entry.getValue());
             }
         });
+    }
+
+    private static boolean folia() {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (ClassNotFoundException absent) {
+            return false;
+        }
     }
 
     private static void search(@NotNull String worldName, @NotNull RTP endpoint) {
@@ -55,8 +65,7 @@ public final class UntestedVersionCheck {
             }
             return;
         }
-        Velocyx velocyx = Velocyx.instance();
-        Bukkit.getScheduler().runTask(velocyx, () -> {
+        Bukkit.getRegionScheduler().execute(Velocyx.instance(), endpoint.world(), spot.x() >> 4, spot.z() >> 4, () -> {
             try {
                 boolean live = endpoint.verify(spot);
                 Velocyx.LOGGER.info("Demo search in '{}' found {} after {} chunks, live recheck {}.", worldName, spot.describe(), result.scanned(), live ? "passed" : "failed");

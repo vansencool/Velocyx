@@ -96,6 +96,6 @@ public final class RtpEndpoint implements RTP {
 
     @Override
     public void close() {
-        pool.shutdownNow();
+        pool.shutdown();
     }
 }

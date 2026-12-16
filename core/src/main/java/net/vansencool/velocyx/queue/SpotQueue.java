@@ -4,6 +4,7 @@ import net.vansencool.velocyx.Velocyx;
 import net.vansencool.velocyx.api.rtp.RTP;
 import net.vansencool.velocyx.api.spot.SafeSpot;
 import net.vansencool.velocyx.config.VelocyxConfig;
+import org.bukkit.Bukkit;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,6 +21,7 @@ public final class SpotQueue {
     private final Queue<SafeSpot> spots = new ConcurrentLinkedQueue<>();
     private final AtomicInteger handedOut = new AtomicInteger();
     private final AtomicBoolean refilling = new AtomicBoolean();
+    private volatile boolean closed;
 
     public SpotQueue(@NotNull RTP endpoint) {
         this.endpoint = endpoint;
@@ -40,11 +42,17 @@ public final class SpotQueue {
      * Fills the pool toward its size when it is short.
      */
     public void requestRefill() {
-        if (spots.size() >= VelocyxConfig.QUEUE.SIZE || !refilling.compareAndSet(false, true)) {
+        if (closed || spots.size() >= VelocyxConfig.QUEUE.SIZE || !refilling.compareAndSet(false, true)) {
             return;
         }
-        Velocyx velocyx = Velocyx.instance();
-        velocyx.getServer().getScheduler().runTaskAsynchronously(velocyx, this::fill);
+        Bukkit.getAsyncScheduler().runNow(Velocyx.instance(), scheduled -> fill());
+    }
+
+    /**
+     * Stops refilling the pool.
+     */
+    public void close() {
+        this.closed = true;
     }
 
     private boolean due(int count) {
@@ -57,7 +65,7 @@ public final class SpotQueue {
     private void fill() {
         try {
             int misses = 0;
-            while (spots.size() < VelocyxConfig.QUEUE.SIZE && misses < VelocyxConfig.QUEUE.SIZE * 4) {
+            while (!closed && spots.size() < VelocyxConfig.QUEUE.SIZE && misses < VelocyxConfig.QUEUE.SIZE * 4) {
                 SafeSpot spot = endpoint.search().spot();
                 if (spot == null) {
                     break;
@@ -69,7 +77,9 @@ public final class SpotQueue {
                 spots.add(spot);
             }
         } catch (Exception failure) {
-            Velocyx.LOGGER.error("queue refill failed", failure);
+            if (!closed) {
+                Velocyx.LOGGER.error("queue refill failed", failure);
+            }
         } finally {
             refilling.set(false);
         }

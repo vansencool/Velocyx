@@ -9,9 +9,21 @@ import java.util.List;
  */
 public final class Adapters {
     /**
-     * Newest Minecraft version Velocyx has been tested on.
+     * Oldest Minecraft version Velocyx has been tested on with Paper.
+     */
+    public static final MinecraftVersion OLDEST_TESTED = new MinecraftVersion(1, 21, 0);
+    /**
+     * Newest Minecraft version Velocyx has been tested on with Paper.
      */
     public static final MinecraftVersion NEWEST_TESTED = new MinecraftVersion(26, 4, 0);
+    /**
+     * Oldest Minecraft version Velocyx has been tested on with Folia.
+     */
+    public static final MinecraftVersion FOLIA_OLDEST_TESTED = new MinecraftVersion(1, 21, 4);
+    /**
+     * Newest Minecraft version Velocyx has been tested on with Folia.
+     */
+    public static final MinecraftVersion FOLIA_NEWEST_TESTED = new MinecraftVersion(26, 3, 0);
     private static final List<Entry> NEWEST_FIRST = List.of(
             new Entry(26, 3, 0, "net.vansencool.velocyx.nms.adapter.impl.V26_3Adapter"),
             new Entry(26, 1, 0, "net.vansencool.velocyx.nms.adapter.impl.V26_1Adapter"),

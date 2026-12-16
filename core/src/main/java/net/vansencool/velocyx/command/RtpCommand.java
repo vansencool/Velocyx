@@ -6,6 +6,8 @@ import net.vansencool.velocyx.api.rtp.SearchResult;
 import net.vansencool.velocyx.api.spot.SafeSpot;
 import net.vansencool.velocyx.config.VelocyxConfig;
 import net.vansencool.velocyx.config.VelocyxConfig.WorldConfig;
+import net.vansencool.velocyx.endpoint.Endpoints;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -13,7 +15,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -28,12 +32,8 @@ public final class RtpCommand extends Command {
         super("rtp", "Teleport to a safe random location.", "/rtp [world]", List.of());
     }
 
-    private static boolean allowed(@NotNull Player player, @NotNull String worldName) {
-        return player.hasPermission("velocyx.rtp") && player.hasPermission("velocyx.rtp." + worldName);
-    }
-
-    private static boolean usable(@NotNull RTP endpoint, @NotNull SafeSpot spot) {
-        return endpoint.area().contains(spot.x(), spot.z()) && (!VelocyxConfig.RECHECK_BEFORE_TELEPORT || endpoint.verify(spot));
+    private static void onPlayer(@NotNull Player player, @NotNull Runnable task) {
+        player.getScheduler().run(Velocyx.instance(), scheduled -> task.run(), null);
     }
 
     @Override
@@ -42,14 +42,18 @@ public final class RtpCommand extends Command {
             sender.sendMessage("players only");
             return true;
         }
-        String worldName = args.length > 0 ? args[0] : player.getWorld().getName();
-        RTP endpoint = Velocyx.endpoints().get(worldName);
+        String worldName = args.length > 0 ? Endpoints.resolve(args[0]) : player.getWorld().getName();
+        RTP endpoint = Endpoints.all().get(worldName);
         WorldConfig world = VelocyxConfig.WORLDS.get(worldName);
         if (endpoint == null || world == null) {
-            VelocyxConfig.MESSAGES.NO_WORLD.send(player);
+            if (Bukkit.getWorld(worldName) == null) {
+                VelocyxConfig.MESSAGES.UNKNOWN_WORLD.send(player, "{world}", worldName);
+            } else {
+                VelocyxConfig.MESSAGES.NO_WORLD.send(player, "{world}", worldName);
+            }
             return true;
         }
-        if (world.REQUIRE_PERMISSION && !allowed(player, worldName)) {
+        if (world.REQUIRE_PERMISSION && !(player.hasPermission("velocyx.rtp") && player.hasPermission("velocyx.rtp." + worldName))) {
             VelocyxConfig.MESSAGES.NO_PERMISSION.send(player);
             return true;
         }
@@ -58,8 +62,38 @@ public final class RtpCommand extends Command {
             VelocyxConfig.MESSAGES.COOLDOWN.send(player, "{seconds}", Integer.toString(remaining));
             return true;
         }
-        teleport(player, worldName, endpoint);
+        next(player, worldName, endpoint, SEARCH_TRIES);
         return true;
+    }
+
+    @Override
+    public @NotNull List<String> tabComplete(@NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args) {
+        if (args.length != 1) {
+            return List.of();
+        }
+        String typed = args[0].toLowerCase(Locale.ROOT);
+        List<String> worlds = new ArrayList<>();
+        for (String worldName : Endpoints.all().keySet()) {
+            WorldConfig world = VelocyxConfig.WORLDS.get(worldName);
+            if (world == null || (world.REQUIRE_PERMISSION && !(sender.hasPermission("velocyx.rtp") && sender.hasPermission("velocyx.rtp." + worldName)))) {
+                continue;
+            }
+            List<String> names = new ArrayList<>();
+            for (String worldAlias : world.ALIASES) {
+                if (Endpoints.resolve(worldAlias).equals(worldName)) {
+                    names.add(worldAlias);
+                }
+            }
+            if (names.isEmpty()) {
+                names.add(worldName);
+            }
+            for (String name : names) {
+                if (name.toLowerCase(Locale.ROOT).startsWith(typed)) {
+                    worlds.add(name);
+                }
+            }
+        }
+        return worlds;
     }
 
     private int cooldownRemaining(@NotNull Player player, @NotNull String worldName, int cooldown) {
@@ -74,49 +108,68 @@ public final class RtpCommand extends Command {
         return elapsed >= cooldown ? 0 : (int) (cooldown - elapsed);
     }
 
-    private void teleport(@NotNull Player player, @NotNull String worldName, @NotNull RTP endpoint) {
-        SafeSpot queued = Velocyx.queues().poll(worldName);
-        while (queued != null && !usable(endpoint, queued)) {
-            queued = Velocyx.queues().poll(worldName);
-        }
+    private void next(@NotNull Player player, @NotNull String worldName, @NotNull RTP endpoint, int tries) {
+        SafeSpot queued = Endpoints.queues().poll(worldName);
         if (queued != null) {
-            apply(player, worldName, endpoint, queued, 0.0);
-            return;
+            check(player, worldName, endpoint, queued, 0.0, tries);
+        } else if (tries > 0) {
+            search(player, worldName, endpoint, tries);
+        } else {
+            onPlayer(player, () -> VelocyxConfig.MESSAGES.NO_SPOT.send(player));
         }
-        search(player, worldName, endpoint, SEARCH_TRIES);
     }
 
     private void search(@NotNull Player player, @NotNull String worldName, @NotNull RTP endpoint, int tries) {
-        Velocyx velocyx = Velocyx.instance();
-        velocyx.getServer().getScheduler().runTaskAsynchronously(velocyx, () -> {
+        Bukkit.getAsyncScheduler().runNow(Velocyx.instance(), scheduled -> {
             SearchResult result;
             long start = System.nanoTime();
             try {
                 result = endpoint.search();
             } catch (Exception failure) {
-                Velocyx.LOGGER.error("Random teleport failed for {}", player.getName(), failure);
-                return;
-            }
-            double millis = (System.nanoTime() - start) / 1_000_000.0;
-            velocyx.getServer().getScheduler().runTask(velocyx, () -> {
-                if (!player.isOnline()) {
+                RTP current = Endpoints.all().get(worldName);
+                if (current != null && current != endpoint) {
+                    next(player, worldName, current, tries);
                     return;
                 }
-                SafeSpot spot = result.spot();
-                if (spot != null && usable(endpoint, spot)) {
-                    apply(player, worldName, endpoint, spot, millis);
-                } else if (spot != null && tries > 1) {
-                    search(player, worldName, endpoint, tries - 1);
-                } else {
-                    VelocyxConfig.MESSAGES.NO_SPOT.send(player);
-                }
-            });
+                Velocyx.LOGGER.error("Random teleport failed for {}", player.getName(), failure);
+                onPlayer(player, () -> VelocyxConfig.MESSAGES.NO_SPOT.send(player));
+                return;
+            }
+            SafeSpot spot = result.spot();
+            if (spot == null) {
+                onPlayer(player, () -> VelocyxConfig.MESSAGES.NO_SPOT.send(player));
+                return;
+            }
+            check(player, worldName, endpoint, spot, (System.nanoTime() - start) / 1_000_000.0, tries - 1);
+        });
+    }
+
+    private void check(@NotNull Player player, @NotNull String worldName, @NotNull RTP endpoint, @NotNull SafeSpot spot, double millis, int tries) {
+        if (!endpoint.area().contains(spot.x(), spot.z())) {
+            next(player, worldName, endpoint, tries);
+            return;
+        }
+        if (!VelocyxConfig.RECHECK_BEFORE_TELEPORT) {
+            apply(player, worldName, endpoint, spot, millis);
+            return;
+        }
+        Bukkit.getRegionScheduler().execute(Velocyx.instance(), endpoint.world(), spot.x() >> 4, spot.z() >> 4, () -> {
+            if (endpoint.verify(spot)) {
+                apply(player, worldName, endpoint, spot, millis);
+            } else {
+                next(player, worldName, endpoint, tries);
+            }
         });
     }
 
     private void apply(@NotNull Player player, @NotNull String worldName, @NotNull RTP endpoint, @NotNull SafeSpot spot, double millis) {
-        lastUse.put(player.getUniqueId() + ":" + worldName, System.currentTimeMillis());
-        player.teleportAsync(new Location(endpoint.world(), spot.centerX(), spot.y(), spot.centerZ()), TeleportCause.PLUGIN);
-        VelocyxConfig.MESSAGES.TELEPORTED.send(player, "{x}", Integer.toString(spot.x()), "{y}", Integer.toString(spot.y()), "{z}", Integer.toString(spot.z()), "{ms}", String.format("%.2f", millis));
+        onPlayer(player, () -> {
+            lastUse.put(player.getUniqueId() + ":" + worldName, System.currentTimeMillis());
+            player.teleportAsync(new Location(endpoint.world(), spot.centerX(), spot.y(), spot.centerZ()), TeleportCause.PLUGIN).thenAccept(teleported -> {
+                if (teleported) {
+                    onPlayer(player, () -> VelocyxConfig.MESSAGES.TELEPORTED.send(player, "{x}", Integer.toString(spot.x()), "{y}", Integer.toString(spot.y()), "{z}", Integer.toString(spot.z()), "{ms}", String.format("%.2f", millis)));
+                }
+            });
+        });
     }
 }
